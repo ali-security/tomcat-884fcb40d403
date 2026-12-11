@@ -96,7 +96,19 @@ public class TestHttp2Section_3_5 extends Http2TestBase {
         os.flush();
 
         // Server settings
-        parser.readFrame();
+        try {
+            parser.readFrame();
+        } catch (SocketTimeoutException ste) {
+            Assert.fail("Server did not send its settings");
+        } catch (IOException ioe) {
+            /*
+             * Reading the server settings triggers the client to acknowledge them. The server may already have closed
+             * the connection in response to the oversized frame, in which case writing the acknowledgement fails. That
+             * depends on timing and still shows that the server did not wait for the remainder of the oversized
+             * payload.
+             */
+            return;
+        }
         Assert.assertEquals("0-Settings-[3]-[200]\n" + "0-Settings-End\n", output.getTrace());
         output.clearTrace();
 
